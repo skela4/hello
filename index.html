@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#000000">
+<title>Hello</title>
+<style>
+  html,body{margin:0;height:100%;background:#000;color:#fff;font-family:system-ui,sans-serif}
+  body{display:flex;align-items:center;justify-content:center;text-align:center}
+  p{margin:0;font-size:clamp(2.5rem,12vmin,6rem);font-weight:600}
+  #m{font-size:1.2rem;color:#9aa4b2;font-weight:400;padding:1.5rem;line-height:1.5}
+  input,button{font:inherit;font-size:1.1rem;padding:.6rem .9rem;border-radius:.5rem;border:0}
+  input{background:#15171c;color:#fff;width:min(70vw,16rem);text-align:center;letter-spacing:.05em}
+  button{background:#fff;color:#000;font-weight:600}
+  form{display:flex;gap:.5rem;flex-wrap:wrap;justify-content:center}
+</style>
+</head><body><div id="app"><p id="m">Connexion…</p></div>
+<script>
+// The app runs on the home PC (127.0.0.1:8792) behind port 8792, reachable only with the
+// access token. Token arrives once in the URL fragment (#t=…), kept in localStorage,
+// stripped from the address bar. No cookies: the fragment never reaches any server.
+const KEY = 'helloToken'
+const app = document.getElementById('app')
+const api = (p, token) => fetch(p, { headers: { 'X-Hello-Token': token } })
+
+async function check(token) {
+  if (!token) return false
+  try { const r = await api('/api/me', token); return r.ok && (await r.json()).ok === true }
+  catch { return false }
+}
+
+async function askToken(msg) {
+  app.innerHTML = '<form id="f"><p id="m"></p><input id="in" placeholder="code d’accès" autocomplete="off" autocapitalize="off" spellcheck="false"><button>OK</button></form>'
+  document.getElementById('m').textContent = msg
+  document.getElementById('f').onsubmit = async (e) => {
+    e.preventDefault()
+    const t = document.getElementById('in').value.trim().toLowerCase()
+    if (!await check(t)) { document.getElementById('m').textContent = 'Code refusé. Réessaie.'; return }
+    localStorage.setItem(KEY, t); location.reload()
+  }
+}
+
+(async () => {
+  const h = new URLSearchParams(location.hash.slice(1))
+  if (h.get('t')) { localStorage.setItem(KEY, h.get('t').trim().toLowerCase()); history.replaceState(null, '', location.pathname) }
+  const token = localStorage.getItem(KEY)
+  if (await check(token)) { location.replace('/app') ; return }
+  if (token) { localStorage.removeItem(KEY) }
+  askToken('Entre le code d’accès pour ouvrir Hello.')
+})()
+</script></body></html>
